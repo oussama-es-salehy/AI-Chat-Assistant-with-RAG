@@ -327,7 +327,5 @@ Send a message to the AI assistant.
 
 **5. Slow response times**
 - Solution: Reduce chunk_size or limit the number of retrieved embeddings
-
----
  
  
