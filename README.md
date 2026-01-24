@@ -329,6 +329,5 @@ Send a message to the AI assistant.
 - Solution: Reduce chunk_size or limit the number of retrieved embeddings
 
 ---
-
-#   A I - C h a t - A s s i s t a n t - w i t h - R A G  
+ 
  
