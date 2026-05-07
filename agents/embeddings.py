@@ -1,19 +1,20 @@
 from openai import OpenAI
 import os
 from dotenv import load_dotenv
-from timescale_vector import client as ts_client
+import chromadb
 
 load_dotenv()
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = OpenAI(
+    base_url="https://models.inference.ai.azure.com",
+    api_key=os.getenv("OPENAI_API_KEY")
+)
 model = "text-embedding-3-small"
 
 
-vec_client = ts_client.Sync(
-    os.getenv("TIMESCALE_SERVICE_URL"),
-    "embeddings",
-    1536,
-)
+# Initialize ChromaDB client
+CHROMA_DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "chroma_db")
+chroma_client = chromadb.PersistentClient(path=CHROMA_DB_PATH)
 
 
 def get_embeddings(text):
@@ -29,9 +30,16 @@ def get_embeddings(text):
 
 
 def get_similar_embeddings(text, limit=5):
-    embedding = get_embeddings(text)
-    search_args = {
-        "limit": limit,
-    }
-    results = vec_client.search(embedding, **search_args)
-    return [result[2] for result in results]
+    try:
+        embedding = get_embeddings(text)
+        # Re-fetch collection to avoid stale references after deletion
+        collection = chroma_client.get_or_create_collection(name="embeddings")
+        results = collection.query(
+            query_embeddings=[embedding],
+            n_results=limit
+        )
+        # Chroma returns a list of lists for 'documents'
+        return results.get('documents', [[]])[0]
+    except Exception as e:
+        print(f"[ERROR] Error querying ChromaDB: {e}")
+        return []

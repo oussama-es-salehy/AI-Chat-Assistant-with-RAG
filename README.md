@@ -5,7 +5,8 @@
 ![AI Chat](https://img.shields.io/badge/AI-Chat%20Assistant-orange?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.13-blue?style=for-the-badge&logo=python)
 ![Flask](https://img.shields.io/badge/Flask-3.0-black?style=for-the-badge&logo=flask)
-![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4-green?style=for-the-badge&logo=openai)
+![OpenAI](https://img.shields.io/badge/OpenAI-GPT--4o-green?style=for-the-badge&logo=openai)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Local-blueviolet?style=for-the-badge)
 
 **An intelligent conversational AI powered by Retrieval-Augmented Generation (RAG)**
 
@@ -19,42 +20,42 @@
 
 ## 📋 Overview
 
-AI Chat Assistant is a production-ready chatbot application that combines the power of OpenAI's GPT models with a vector database-backed RAG system. It extracts information from PDF documents, stores them as embeddings in a PostgreSQL database with pgvector/TimescaleDB, and retrieves relevant context to provide accurate, contextual responses.
+AI Chat Assistant is a production-ready chatbot application that combines the power of OpenAI's GPT models with a local ChromaDB vector database-backed RAG system. It extracts information from PDF documents using advanced OCR, stores them as embeddings locally, and retrieves relevant context to provide accurate, contextual responses.
 
 ### ✨ Key Features
 
-- 🧠 **Intelligent Conversations** - Context-aware responses using GPT-4o-mini
-- 📚 **Document Understanding** - Extracts and processes PDF documents using Gemini Vision OCR
-- 🔍 **Semantic Search** - Vector similarity search for relevant context retrieval
+- 🧠 **Intelligent Conversations** - Context-aware responses using GPT-4o
+- 📚 **Document Understanding** - Extracts and processes PDF documents using GPT-4o Vision OCR and PyMuPDF
+- 🔍 **Semantic Search** - Vector similarity search using local ChromaDB for fast context retrieval
 - 💾 **Persistent Memory** - Conversation history maintained across interactions
-- 🎨 **Beautiful UI** - Modern, dark-themed interface inspired by shadcn/ui
-- ⚡ **Fast & Efficient** - Optimized chunk sizes and embedding strategies
-- 🔒 **Secure** - Environment-based configuration and secure API handling
+- 🎨 **Beautiful UI & CLI** - Modern web interface plus a built-in terminal chat (`terminal_chat.py`)
+- ⚡ **Fast & Efficient** - Optimized chunk sizes and local embeddings without complex database setups
+- 🔒 **Secure** - Environment-based configuration and local vector storage
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────┐
-│   User UI   │
-└──────┬──────┘
+┌─────────────┐      ┌─────────────┐
+│ Web UI (JS) │      │  Terminal   │
+└──────┬──────┘      └──────┬──────┘
+       │                    │
+       ▼                    ▼
+┌───────────────────────────────┐
+│        Flask API / App        │◄────►┌──────────────┐
+└──────┬────────────────────────┘      │   OpenAI     │
+       │                               │   GPT-4o     │
+       ▼                               └──────────────┘
+┌─────────────┐      
+│   Embeddings│      
+│   Service   │      
+└──────┬──────┘      
        │
        ▼
-┌─────────────┐      ┌──────────────┐
-│ Flask API   │◄────►│   OpenAI     │
-└──────┬──────┘      │   GPT-4o     │
-       │             └──────────────┘
-       ▼
-┌─────────────┐      ┌──────────────┐
-│   Embeddings│◄────►│   Gemini     │
-│   Service   │      │  Vision OCR  │
-└──────┬──────┘      └──────────────┘
-       │
-       ▼
 ┌─────────────┐
-│ PostgreSQL  │
-│  + pgvector │
+│  ChromaDB   │
+│   (Local)   │
 └─────────────┘
 ```
 
@@ -64,19 +65,18 @@ AI Chat Assistant is a production-ready chatbot application that combines the po
 
 ### Backend
 - **Flask** - Lightweight web framework
-- **OpenAI API** - GPT-4o-mini for chat completions
-- **Google Gemini** - Vision API for advanced OCR
-- **TimescaleDB/PostgreSQL** - Vector database for embeddings
+- **OpenAI API** - GPT-4o for chat completions and OCR (via GitHub Models endpoint)
+- **ChromaDB** - Local vector database for embedding storage
 - **LangChain** - Document processing and text splitting
 
 ### Frontend
 - **HTML5 / JavaScript** - Modern vanilla JS
 - **Tailwind CSS** - Utility-first styling
-- **Responsive Design** - Mobile-friendly interface
+- **Terminal Interface** - Rich text console application (`terminal_chat.py`)
 
 ### Document Processing
-- **pdf2image** - PDF to image conversion
-- **OpenCV** - Image preprocessing
+- **PyMuPDF (fitz)** - Native, dependency-free PDF parsing
+- **OpenCV & PIL** - Image preprocessing for OCR
 - **RecursiveCharacterTextSplitter** - Smart text chunking
 
 ---
@@ -86,10 +86,7 @@ AI Chat Assistant is a production-ready chatbot application that combines the po
 ### Prerequisites
 
 - Python 3.13+
-- PostgreSQL with pgvector extension (or TimescaleDB)
-- OpenAI API key
-- Google Gemini API key
-- Poppler (for pdf2image)
+- OpenAI API key (or GitHub Models token)
 
 ### Installation
 
@@ -101,8 +98,8 @@ cd full-agents-rag
 
 2. **Create virtual environment**
 ```bash
-python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
 ```
 
 3. **Install dependencies**
@@ -110,45 +107,16 @@ source .venv/bin/activate  # On Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-4. **Install Poppler (for PDF processing)**
-```bash
-# macOS
-brew install poppler
-
-# Ubuntu/Debian
-sudo apt-get install poppler-utils
-
-# Windows
-# Download from: https://github.com/oschwartz10612/poppler-windows/releases/
-```
-
-5. **Set up environment variables**
+4. **Set up environment variables**
 
 Create a `.env` file in the project root:
 
 ```env
-# OpenAI Configuration
-OPENAI_API_KEY=sk-...your-key-here...
-
-# Gemini Configuration
-GEMINI_API_KEY=...your-gemini-key...
-
-# Database Configuration (Railway, Supabase, or local PostgreSQL)
-TIMESCALE_SERVICE_URL=postgresql://user:password@host:port/database
-
-# Optional: Custom configuration
-FLASK_ENV=development
+# OpenAI Configuration (Using Azure/GitHub Models endpoint)
+OPENAI_API_KEY=your_github_or_openai_token_here
 ```
 
-6. **Set up the database**
-
-Make sure your PostgreSQL database has the pgvector extension enabled:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-```
-
-7. **Process your documents**
+5. **Process your documents**
 
 Place your PDF files in the `services/` directory and run:
 
@@ -157,18 +125,23 @@ python services/rag_creation.py
 ```
 
 This will:
-- Extract text from PDFs using Gemini OCR
+- Extract text from PDFs using PyMuPDF and GPT-4o OCR
 - Split text into optimized chunks
-- Generate embeddings using OpenAI
-- Store everything in your vector database
+- Generate embeddings using OpenAI (`text-embedding-3-small`)
+- Store everything locally in the `chroma_db` directory
 
-8. **Start the server**
+6. **Start the Chat Interfaces**
 
+**Option A: Web Interface**
 ```bash
 python server.py
 ```
+Then navigate to `http://localhost:8080` in your browser.
 
-The application will be available at `http://localhost:8080`
+**Option B: Terminal Interface**
+```bash
+python terminal_chat.py
+```
 
 ---
 
@@ -181,6 +154,7 @@ full-agents-rag/
 │   ├── index.py                 # Main conversation agent
 │   ├── prompt.py                # System prompts
 │   └── embeddings.py            # Embedding retrieval
+├── chroma_db/                   # Local vector database storage
 ├── controllers/                 # Request handlers
 │   └── agents.py
 ├── routes/                      # API routes
@@ -191,6 +165,7 @@ full-agents-rag/
 ├── views/                       # Frontend
 │   └── index.html               # Chat interface
 ├── server.py                    # Flask application
+├── terminal_chat.py             # CLI Chat Interface
 ├── requirements.txt             # Python dependencies
 ├── .env                         # Environment variables (create this)
 └── README.md                    # You are here!
@@ -214,23 +189,10 @@ splitter = RecursiveCharacterTextSplitter(
 )
 ```
 
-### Embedding Model
+### AI Models
 
-Default: `text-embedding-3-small` (1536 dimensions)
-
-To change, update in `services/rag_creation.py`:
-```python
-model = "text-embedding-3-large"  # Higher quality, more expensive
-```
-
-### Chat Model
-
-Default: `gpt-4o-mini`
-
-To change, update in `agents/index.py`:
-```python
-model = "gpt-4o"  # More capable, higher cost
-```
+Default Embedding: `text-embedding-3-small` (Configured in `services/rag_creation.py` and `agents/embeddings.py`)
+Default Chat & OCR: `gpt-4o` (Configured in `agents/index.py` and `services/chunks.py`)
 
 ---
 
@@ -256,55 +218,40 @@ Send a message to the AI assistant.
 }
 ```
 
-**Error Response:**
-```json
-{
-  "error": "Error message",
-  "status": "error",
-  "code": 500
-}
-```
-
 ---
 
 ## 🎨 UI Features
 
-### Design System
+### Web Interface
 - **Color Scheme**: Black and Stone (inspired by shadcn/ui)
-- **Typography**: System fonts with optimized readability
-- **Animations**: Smooth transitions and loading states
 - **Responsive**: Works on desktop, tablet, and mobile
+- Real-time typing indicators, auto-scrolling, and smooth animations
 
-### User Experience
-- ✅ Real-time typing indicators
-- ✅ Smooth message animations
-- ✅ Auto-scrolling to latest message
-- ✅ Error handling with user-friendly messages
-- ✅ Keyboard shortcuts (Enter to send)
-- ✅ Disabled state during API calls
+### Terminal Interface
+- Rich text formatting and markdown support
+- Clean command-line layout with history
 
 ---
 
 ## 📊 How RAG Works
 
 1. **Document Ingestion**
-   - PDFs are converted to images
-   - Gemini Vision extracts text via OCR
-   - Text is split into semantic chunks
+   - PDFs are loaded via PyMuPDF.
+   - Pages are converted to optimized images and passed to GPT-4o Vision for highly accurate OCR.
+   - Extracted text is split into semantic chunks.
 
 2. **Embedding Generation**
-   - Each chunk is embedded using OpenAI's embedding model
-   - Embeddings (vectors) are stored in PostgreSQL with metadata
+   - Each chunk is embedded using OpenAI's embedding model.
+   - Embeddings (vectors) are stored locally in ChromaDB.
 
 3. **Query Processing**
-   - User query is embedded using the same model
-   - Vector similarity search finds top-k relevant chunks
-   - Retrieved context is added to the conversation
+   - User query is embedded using the same model.
+   - Local vector similarity search via ChromaDB finds top relevant chunks.
+   - Retrieved context is added to the conversation.
 
 4. **Response Generation**
-   - GPT model receives: system prompt + conversation history + retrieved context
-   - Generates contextually accurate response
-   - Response is stored in conversation history
+   - GPT model receives: system prompt + conversation history + retrieved context.
+   - Generates contextually accurate response and maintains chat state.
 
 ---
 
@@ -312,21 +259,11 @@ Send a message to the AI assistant.
 
 ### Common Issues
 
-**1. "Extension vectorscale is not available"**
-- Solution: Use pgvector instead of TimescaleDB vectorscale
-- Run: `CREATE EXTENSION IF NOT EXISTS vector;` in your database
+**1. "sqlite3.OperationalError" with ChromaDB**
+- Solution: Ensure you have write permissions to the project directory, as ChromaDB creates local SQLite files in the `chroma_db` folder.
 
-**2. "No module named 'pdf2image'"**
-- Solution: Install Poppler (see installation steps)
+**2. "API key not found" or Unauthorized Error**
+- Solution: Ensure your `.env` file contains a valid `OPENAI_API_KEY`. If using GitHub Models, make sure it's a valid GitHub token.
 
-**3. "API key not found"**
-- Solution: Ensure `.env` file exists with correct keys
-
-**4. "Connection refused to database"**
-- Solution: Check `TIMESCALE_SERVICE_URL` in `.env`
-
-**5. Slow response times**
-- Solution: Reduce chunk_size or limit the number of retrieved embeddings
-
----
-
+**3. "ModuleNotFoundError: No module named 'fitz'"**
+- Solution: Ensure you've installed all requirements using `pip install -r requirements.txt`. `fitz` is provided by `PyMuPDF`.

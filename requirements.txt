@@ -9,11 +9,11 @@ opencv-python
 
 numpy
 requests
-langchain-community==0.3.0
-langchain-chroma==0.1.4
-langchain-ollama==0.2.0
+langchain-community>=0.4.1
+langchain-chroma>=1.1.0
+langchain-ollama>=1.1.0
 
-pdf2image==1.17.0
+pymupdf
 
 flask
 flask-cors
